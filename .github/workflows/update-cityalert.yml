@@ -1,0 +1,41 @@
+name: Update Serbia CityAlert Feed
+
+on:
+  schedule:
+    # Poll CityAlert.live every 15 minutes
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-cityalert-feed
+  cancel-in-progress: true
+
+jobs:
+  update-feed:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Poll CityAlert.live Serbia incidents
+        run: node update-feed.mjs
+
+      - name: Commit updated index.html
+        run: |
+          if git diff --quiet index.html; then
+            echo "No incident changes detected."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "chore: update Serbia CityAlert feed"
+          git push
